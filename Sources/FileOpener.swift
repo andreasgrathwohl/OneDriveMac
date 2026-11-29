@@ -236,7 +236,9 @@ enum FileOpener {
             if result.permissionDenied { return nil }
             guard let output = result.output else { return false }
             let open = output.split(separator: "\n").map { String($0).precomposedStringWithCanonicalMapping }
-            return open.contains(where: { doc in names.contains { doc.caseInsensitiveCompare($0) == .orderedSame } })
+            // Office meldet Sonderzeichen evtl. als „^M“ (+), „^0“ (&), „^N“ (#) – sonst wird ein längst offenes
+            // Dokument nicht erkannt und „öffnet ungewöhnlich lange“ erscheint trotzdem (2026-11-29).
+            return open.contains(where: { doc in names.contains { PathResolver.officeNameMatches(doc, $0) } })
         }
         // Klick im Fenster auswerten; true = Kontrolle beendet.
         func handleChoice() -> Bool {

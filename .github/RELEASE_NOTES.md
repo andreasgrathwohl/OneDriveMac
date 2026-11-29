@@ -2,6 +2,7 @@
 
 - **Freigaben sollen Updates überstehen.** Bisher musste die Freigabe „Bedienungshilfen“ nach jedem Update neu erteilt werden – bis dahin hat die App nicht gemessen. Die Signatur der App trägt jetzt eine feste Kennung, an der macOS sie über Updates hinweg wiedererkennen soll. Die originalen Office-Dokumentsymbole im Finder bleiben erhalten.
   **Nach diesem Update** die Freigabe „Bedienungshilfen“ (und ggf. die Erlaubnis, Word, Excel und PowerPoint zu steuern) noch einmal erteilen. Ob es das letzte Mal war, zeigt das nächste Update.
+- **Kein falsches „öffnet ungewöhnlich lange“ mehr bei Namen mit „+“.** PowerPoint meldet Sonderzeichen im Namen in Microsofts eigener Schreibweise („^M“ statt „+“). Die App erkannte die längst offene Präsentation deshalb nicht und zeigte das Fenster trotzdem; auch die Speicher-Messung fand die Datei nicht. Beides erkennt sie jetzt.
 - Die Abfrage der offenen Office-Dokumente schlägt nicht mehr fehl, wenn in Word oder Excel gerade kein Dokument offen ist.
 - Das Protokoll vermerkt jetzt immer, wann der Mac einschläft und aufwacht.
 

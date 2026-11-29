@@ -48,6 +48,42 @@ enum PathResolver {
 
     /// Umkehrung von `resolve`: lokale Datei zu einer Online-Adresse (z. B. `full name` eines Cloud-Dokuments
     /// in Word). `nil`, wenn kein Sync-Ordner passt oder ein Name lokal nicht zu finden ist.
+    /// Microsofts Schreibweise für Sonderzeichen in Office-Adressen und Dokumentnamen: „^0“ = „&“, „^N“ = „#“
+    /// (mitgeschnitten 2026-10-11), „^M“ = „+“ (PowerPoint nannte „05 Lawinen + Schutzmaßnahmen.pptx“
+    /// „05 Lawinen ^M Schutzmaßnahmen.pptx“, 2026-11-29).
+    static let caretCodes: [Character: Character] = ["0": "&", "N": "#", "M": "+"]
+
+    /// Ob ein Name, wie Office ihn meldet, zu einem lokalen Namen passt – ohne Groß-/Kleinschreibung, NFC.
+    /// „^X“ im Office-Namen steht für das Zeichen aus `caretCodes`; ein unbekanntes „^X“ passt auf genau ein
+    /// Sonderzeichen (kein Buchstabe, keine Ziffer) und wird protokolliert, damit die Tabelle ergänzt werden kann.
+    static func officeNameMatches(_ officeName: String, _ localName: String) -> Bool {
+        let office = Array(officeName.precomposedStringWithCanonicalMapping.lowercased())
+        let local = Array(localName.precomposedStringWithCanonicalMapping.lowercased())
+        if office == local { return true }
+        var i = 0, j = 0
+        var learned: [String] = []
+        while i < office.count, j < local.count {
+            if office[i] == "^", i + 1 < office.count {
+                let code = Character(office[i + 1].uppercased())
+                if let known = caretCodes[code] {
+                    guard local[j] == known else { break }
+                } else {
+                    guard !(local[j].isLetter || local[j].isNumber || local[j] == " ") else { break }
+                    learned.append("„^\(code)“ = „\(local[j])“")
+                }
+                i += 2
+                j += 1
+                continue
+            }
+            guard office[i] == local[j] else { break }
+            i += 1
+            j += 1
+        }
+        guard i == office.count, j == local.count else { return false }
+        if !learned.isEmpty { Log.info("Office-Schreibweise gelernt: \(learned.joined(separator: ", ")) in „\(localName)“") }
+        return true
+    }
+
     static func localFile(forCloudURL address: String) -> URL? {
         let decoded = address.removingPercentEncoding ?? address
         let roots = allRoots().compactMap { root -> (root: SyncRoot, base: String)? in
@@ -59,9 +95,9 @@ enum PathResolver {
             for component in decoded.dropFirst(base.count + 1).split(separator: "/").map(String.init) {
                 let wanted = component.precomposedStringWithCanonicalMapping
                 let children = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+                // Office meldet Sonderzeichen evtl. in Microsofts „^“-Schreibweise (z. B. „^M“ für „+“).
                 guard let match = children.first(where: {
-                    onlineName($0).precomposedStringWithCanonicalMapping.caseInsensitiveCompare(wanted) == .orderedSame
-                        || $0.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(wanted) == .orderedSame
+                    officeNameMatches(wanted, onlineName($0)) || officeNameMatches(wanted, $0)
                 }) else { return nil }
                 url.appendPathComponent(match)
             }

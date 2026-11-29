@@ -73,6 +73,16 @@ enum SelfTest {
         check("artStruktur", OOXMLAnalysis.category("ppt/slides/slide1.xml") == "Struktur (XML)")
         check("zipVerzeichnis", zipDirectoryReadable())
 
+        // Office-Namen in Microsofts „^“-Schreibweise
+        check("officeNamePlus", PathResolver.officeNameMatches("05 Lawinen ^M Schutzmaßnahmen.pptx", "05 Lawinen + Schutzmaßnahmen.pptx"))
+        check("officeNameOhneEndung", PathResolver.officeNameMatches("05 Lawinen ^M Schutzmaßnahmen", "05 Lawinen + Schutzmaßnahmen"))
+        check("officeNameUndRaute", PathResolver.officeNameMatches("A ^0 B ^N1.docx", "a & b #1.docx"))
+        check("officeNameGleich", PathResolver.officeNameMatches("Test 2 8b.docx", "test 2 8B.docx"))
+        check("officeNameUnbekannt", PathResolver.officeNameMatches("Plan ^Q 2.docx", "Plan % 2.docx"))
+        check("officeNameKeinBuchstabe", !PathResolver.officeNameMatches("a^Qb.docx", "aXb.docx"))
+        check("officeNameFalschesZeichen", !PathResolver.officeNameMatches("a ^M b.pptx", "a & b.pptx"))
+        check("officeNameAnders", !PathResolver.officeNameMatches("Lawinen.pptx", "Lawinen 2.pptx"))
+
         print(failures == 0 ? "Selbsttest bestanden" : "Selbsttest: \(failures) Fehlschlag/Fehlschläge")
         return failures
     }
