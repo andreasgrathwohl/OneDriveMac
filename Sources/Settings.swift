@@ -168,7 +168,7 @@ enum Settings {
         set { defaults.set(newValue, forKey: "SaveStats") }
     }
 
-    /// Hinweisfenster zeigen, solange Office länger als 45 s speichert, und Warnungen des `SaveGuard`.
+    /// Hinweise zeigen, solange Office länger als 45 s speichert (der `SaveGuard` meldet nur in der Menüleiste).
     static var saveWarning: Bool {
         get { defaults.object(forKey: "SaveWarning") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "SaveWarning") }

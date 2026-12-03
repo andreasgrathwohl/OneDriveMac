@@ -344,11 +344,11 @@ Welche Dokumente Cloud-Dokumente sind, erfährt die App per AppleScript (`full n
 https-Adresse) – jede Minute für alle laufenden Office-Apps, auch im Hintergrund (braucht die
 Office-Integration). Offline und im Ruhezustand läuft keine Uhr.
 
-Dann erscheint einmal je Vorfall (nach 60 Min. erneut) ein Dialog mit der Anleitung **Datei → Kopie
-speichern … auf den Schreibtisch, Office nicht sofort beenden** und dem Knopf „Zu PowerPoint wechseln“;
-die Menüleiste zeigt den Vorfall, bis er vorbei ist. Bericht `save_guard` beim Erkennen und beim Ende
-(„behoben“, „Dokument geschlossen“, „PowerPoint beendet“) mit Titelleisten-Zustand, `saved`-Wert und
-Online-Adresse. Dialog abschaltbar mit dem Schalter für Hinweise (MDM-Schlüssel `SaveWarning`).
+Dann zeigt die Menüleiste den Vorfall, bis er vorbei ist – mit der Anleitung **Datei → Kopie speichern …
+und Office nicht sofort beenden** und dem Knopf „Zu PowerPoint wechseln“. Einen Dialog gibt es seit 1.9.7
+nicht mehr: Er erschien mitten in der Arbeit und störte mehr, als er half. Bericht `save_guard` beim
+Erkennen und beim Ende („behoben“, „Dokument geschlossen“, „PowerPoint beendet“) mit Titelleisten-Zustand,
+`saved`-Wert und Online-Adresse.
 
 ## OneDrive-App überwachen
 

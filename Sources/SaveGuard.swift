@@ -10,8 +10,9 @@ import AppKit
 /// - `stuck`: „Wird gespeichert…“ / „Hochladen ausstehend“ seit 15 Minuten
 /// - `unsaved`: Office meldet per AppleScript seit 20 Minuten ungespeicherte Änderungen
 ///
-/// Je Vorfall eine Warnung mit Anleitung („Kopie speichern“), erneut nach 60 Minuten; dazu die Menüleiste
-/// (`UserStatus`) und ein Bericht `save_guard` – auch, wenn das Problem verschwindet oder Office beendet wird.
+/// Gemeldet wird nur still: in der Menüleiste (`UserStatus`, mit Anleitung „Kopie speichern“) und als Bericht
+/// `save_guard` – auch, wenn das Problem verschwindet oder Office beendet wird. Kein Dialog mehr (Wunsch der
+/// Anwenderin 2026-12-03: das Fenster nach 10 Minuten ohne „Gespeichert“ störte mitten in der Arbeit).
 /// Offline und im Ruhezustand läuft keine Uhr (Office kann dann gar nicht hochladen).
 @MainActor
 final class SaveGuard {
@@ -68,14 +69,12 @@ final class SaveGuard {
         var titleSeen: Date?
         var problem: Problem?
         var problemSince: Date?
-        var alertedAt: Date?
     }
 
     private(set) var warning: Warning?
     private var documents: [String: Document] = [:]
     private var lastEvaluate = Date()
     private var sleeping = false
-    private var alertPending = false
 
     private init() {
         let center = NSWorkspace.shared.notificationCenter
@@ -154,20 +153,17 @@ final class SaveGuard {
                 if let found {
                     doc.problem = found
                     doc.problemSince = now
-                    doc.alertedAt = nil
                     detected(doc, now: now)
                 } else if cleared(doc, now) {
                     // Nur bei echtem „Gespeichert“ entwarnen – ein kurz nicht lesbares Fenster ist keine Entwarnung.
                     resolved(doc, now: now, outcome: "behoben")
                     doc.problem = nil
                     doc.problemSince = nil
-                    doc.alertedAt = nil
                 }
             }
             documents[key] = doc
         }
         updateWarning()
-        alertIfDue(now)
     }
 
     private func detect(_ doc: Document, _ now: Date) -> Problem? {
@@ -244,58 +240,6 @@ final class SaveGuard {
             "network": Connectivity.shared.networkDescription,
             "log": Log.readTail(40).joined(separator: "\n"),
         ])
-    }
-
-    /// Je Vorfall eine Warnung, nach 60 Minuten erneut – nie zwei Dialoge gleichzeitig.
-    private func alertIfDue(_ now: Date) {
-        guard Settings.saveWarning, !alertPending, NSApp.modalWindow == nil,
-              let entry = documents.first(where: { $0.value.problem != nil
-                  && now.timeIntervalSince($0.value.alertedAt ?? .distantPast) >= 3600 }) else { return }
-        documents[entry.key]?.alertedAt = now
-        let doc = entry.value
-        alertPending = true
-        // Außerhalb der Auswertung zeigen – der Dialog hält die Ereignisschleife an.
-        DispatchQueue.main.async {
-            Task { @MainActor in
-                SaveGuard.shared.showAlert(doc)
-                SaveGuard.shared.alertPending = false
-            }
-        }
-    }
-
-    private func showAlert(_ doc: Document) {
-        guard let problem = doc.problem else { return }
-        let name = doc.app.displayName
-        let minutes = Int(Date().timeIntervalSince(doc.titleSince ?? doc.unsavedSince ?? doc.opened) / 60)
-        let reason: String
-        switch problem {
-        case .noStatus:
-            reason = "Seit \(minutes) Minuten fehlt in der Titelleiste die Anzeige „Gespeichert“ – bei Dokumenten in OneDrive steht sie dort sonst immer."
-        case .failed:
-            reason = "\(name) meldet: „\(doc.titleText ?? "Fehler beim Speichern")“."
-        case .stuck:
-            reason = "\(name) speichert seit \(minutes) Minuten, ohne fertig zu werden."
-        case .unsaved:
-            reason = "\(name) meldet seit \(minutes) Minuten ungespeicherte Änderungen, obwohl AutoSpeichern sie sofort hochladen sollte."
-        }
-        let alert = NSAlert()
-        alert.alertStyle = .critical
-        alert.messageText = "„\(doc.name)“ wird womöglich nicht gespeichert"
-        alert.informativeText = """
-        \(reason) Änderungen liegen dann evtl. nur auf diesem Mac und gehen beim Beenden verloren.
-
-        Jetzt sichern:
-        1. In \(name): Datei → Kopie speichern … → auf dem Schreibtisch ablegen.
-        2. \(name) nicht mit „Sofort beenden“ schließen.
-        3. Erst danach das Dokument schließen und neu öffnen. Fehlen Änderungen, die Kopie verwenden.
-        \(Settings.sendReports ? "\nDer Vorfall wurde automatisch an den Entwickler gemeldet." : "")
-        """
-        alert.addButton(withTitle: "Zu \(name) wechseln")
-        alert.addButton(withTitle: "Später")
-        NSApp.activate(ignoringOtherApps: true)
-        let response = alert.runModal()
-        Log.info("Speicher-Wächter: Warnung zu „\(doc.name)“ gezeigt – \(response == .alertFirstButtonReturn ? "zu \(name) gewechselt" : "später")")
-        if response == .alertFirstButtonReturn { activate(doc.app) }
     }
 
     /// Menüleiste: zur betroffenen Office-App wechseln.

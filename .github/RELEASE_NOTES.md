@@ -1,3 +1,7 @@
+## Neu in 1.9.7
+
+- **Keine Warnfenster mehr vom Speicher-Wächter.** Fehlt in Word, Excel oder PowerPoint länger die Anzeige „Gespeichert“, erscheint kein Fenster mehr mitten in der Arbeit. Der Hinweis steht nur noch in der Menüleiste (Wolke mit Ausrufezeichen), mit Anleitung und dem Knopf, zur Office-App zu wechseln.
+
 ## Neu in 1.9.6
 
 - **Freigaben sollen Updates überstehen.** Bisher musste die Freigabe „Bedienungshilfen“ nach jedem Update neu erteilt werden – bis dahin hat die App nicht gemessen. Die Signatur der App trägt jetzt eine feste Kennung, an der macOS sie über Updates hinweg wiedererkennen soll. Die originalen Office-Dokumentsymbole im Finder bleiben erhalten.
